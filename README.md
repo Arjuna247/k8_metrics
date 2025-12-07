@@ -24,6 +24,182 @@ This application demonstrates how to:
 - Kubernetes cluster (minikube, kind, or cloud provider)
 - Prometheus Operator (for ServiceMonitor support)
 
+## Windows Setup
+
+### 1. Install Prerequisites
+
+#### Node.js
+1. Download Node.js 18+ from [nodejs.org](https://nodejs.org/)
+2. Run the installer and follow the setup wizard
+3. Verify installation:
+```powershell
+node --version
+npm --version
+```
+
+#### Docker Desktop
+1. Download Docker Desktop for Windows from [docker.com](https://www.docker.com/products/docker-desktop)
+2. Install and enable WSL 2 backend during setup
+3. Start Docker Desktop
+4. Verify installation:
+```powershell
+docker --version
+docker ps
+```
+
+#### Kubernetes (Choose one option)
+
+**Option A: Docker Desktop Kubernetes (Recommended for beginners)**
+1. Open Docker Desktop
+2. Go to Settings → Kubernetes
+3. Check "Enable Kubernetes"
+4. Click "Apply & Restart"
+5. Verify installation:
+```powershell
+kubectl version --client
+kubectl cluster-info
+```
+
+**Option B: Minikube**
+1. Install using Chocolatey:
+```powershell
+choco install minikube
+```
+   Or download installer from [minikube.sigs.k8s.io](https://minikube.sigs.k8s.io/docs/start/)
+
+2. Start minikube:
+```powershell
+minikube start --driver=docker
+```
+
+3. Verify installation:
+```powershell
+kubectl get nodes
+```
+
+**Option C: Kind (Kubernetes in Docker)**
+1. Download kind from [GitHub releases](https://github.com/kubernetes-sigs/kind/releases)
+2. Add kind.exe to your PATH
+3. Create a cluster:
+```powershell
+kind create cluster --name metrics-cluster
+```
+
+### 2. Clone or Navigate to Project
+
+```powershell
+cd C:\path\to\sample_k8
+```
+
+### 3. Local Development on Windows
+
+Install dependencies:
+```powershell
+npm install
+```
+
+Start the server:
+```powershell
+npm start
+```
+
+Access the application:
+- Main endpoint: http://localhost:3000
+- Metrics endpoint: http://localhost:3000/metrics
+
+### 4. Docker Build on Windows
+
+Build the Docker image:
+```powershell
+docker build -t metrics-app:1 .
+```
+
+Run locally with Docker:
+```powershell
+docker run -p 3000:3000 metrics-app:1
+```
+
+### 5. Deploy to Kubernetes on Windows
+
+**If using Docker Desktop Kubernetes:**
+```powershell
+kubectl apply -f metrics-app.yaml
+```
+
+**If using Minikube:**
+```powershell
+# Use minikube's Docker daemon
+minikube docker-env | Invoke-Expression
+docker build -t metrics-app:1 .
+
+# Deploy
+kubectl apply -f metrics-app.yaml
+```
+
+**If using Kind:**
+```powershell
+# Build image
+docker build -t metrics-app:1 .
+
+# Load image into kind cluster
+kind load docker-image metrics-app:1 --name metrics-cluster
+
+# Deploy
+kubectl apply -f metrics-app.yaml
+```
+
+### 6. Windows-Specific Commands
+
+**Port forwarding:**
+```powershell
+kubectl port-forward svc/metrics-app-service 3000:3000
+```
+
+**Generate traffic (PowerShell):**
+```powershell
+1..10 | ForEach-Object { Invoke-WebRequest http://localhost:3000 }
+```
+
+**View logs:**
+```powershell
+kubectl logs -l app=metrics-app --tail=50
+```
+
+### Windows Troubleshooting
+
+**Issue: "docker: command not found"**
+- Ensure Docker Desktop is running
+- Restart your terminal after Docker installation
+
+**Issue: "kubectl: command not found"**
+- Add kubectl to PATH: `C:\Program Files\Docker\Docker\resources\bin`
+- Or install separately via Chocolatey: `choco install kubernetes-cli`
+
+**Issue: Minikube won't start**
+```powershell
+# Check Hyper-V or Docker driver status
+minikube delete
+minikube start --driver=docker --alsologtostderr
+```
+
+**Issue: Port already in use**
+```powershell
+# Find process using port 3000
+netstat -ano | findstr :3000
+
+# Kill process by PID
+taskkill /PID <PID> /F
+```
+
+**Issue: WSL 2 installation required**
+1. Open PowerShell as Administrator
+2. Run:
+```powershell
+wsl --install
+```
+3. Restart computer
+4. Reinstall Docker Desktop
+
 ## Project Structure
 
 ```
