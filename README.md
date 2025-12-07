@@ -329,6 +329,58 @@ Scale the deployment:
 kubectl scale deployment metrics-app --replicas=3
 ```
 
+## Quick Start with Automation Script
+
+For a fully automated deployment, use the provided script:
+```bash
+chmod +x run-and-monitor.sh
+./run-and-monitor.sh
+```
+
+This script will:
+1. Build the Docker image
+2. Deploy the application
+3. Install Prometheus and Grafana using the [prometheus-values.yaml](prometheus-values.yaml) configuration
+4. Set up port forwarding
+5. Display Grafana credentials automatically
+
+### Grafana Login
+After running the script, Grafana will be available at http://localhost:3001
+
+**Default credentials (configured in [prometheus-values.yaml](prometheus-values.yaml#L33)):**
+- Username: `admin`
+- Password: `admin`
+
+**Note**: The password is set in [prometheus-values.yaml](prometheus-values.yaml#L33). When deploying on a new system, the script automatically uses this file, ensuring consistent credentials across deployments.
+
+## Manual Prometheus/Grafana Setup
+
+If you prefer manual installation:
+
+```bash
+# Add Helm repository
+helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+helm repo update
+
+# Install with custom values
+helm install prom prometheus-community/kube-prometheus-stack \
+  -n monitoring --create-namespace \
+  -f prometheus-values.yaml \
+  --set prometheus.prometheusSpec.serviceMonitorSelectorNilUsesHelmValues=false
+
+# Port forward Grafana
+kubectl port-forward -n monitoring svc/prom-grafana 3001:80
+```
+
+Access Grafana at http://localhost:3001 with credentials from [prometheus-values.yaml](prometheus-values.yaml#L33).
+
+### Retrieving Grafana Password
+
+If you forgot the password or need to retrieve it from a Kubernetes secret:
+```bash
+kubectl get secret prom-grafana -n monitoring -o jsonpath="{.data.admin-password}" | base64 --decode && echo
+```
+
 ## Troubleshooting
 
 ### Pods not starting
@@ -336,6 +388,17 @@ kubectl scale deployment metrics-app --replicas=3
 kubectl logs -l app=metrics-app
 kubectl describe pod -l app=metrics-app
 ```
+
+### Grafana password not working
+1. Check the configured password in [prometheus-values.yaml](prometheus-values.yaml#L33)
+2. Retrieve the actual password from the secret:
+   ```bash
+   kubectl get secret prom-grafana -n monitoring -o jsonpath="{.data.admin-password}" | base64 --decode && echo
+   ```
+3. If passwords don't match, upgrade the Helm release:
+   ```bash
+   helm upgrade prom prometheus-community/kube-prometheus-stack -n monitoring -f prometheus-values.yaml
+   ```
 
 ### Metrics not appearing in Prometheus
 - Verify ServiceMonitor label matches Prometheus release name

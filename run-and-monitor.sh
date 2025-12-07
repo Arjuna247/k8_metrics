@@ -108,10 +108,12 @@ if command_exists helm; then
         echo -e "${YELLOW}Prometheus already installed, upgrading...${NC}"
         helm upgrade prometheus prometheus-community/kube-prometheus-stack \
             --namespace "$PROMETHEUS_NAMESPACE" \
+            -f prometheus-values.yaml \
             --set prometheus.prometheusSpec.serviceMonitorSelectorNilUsesHelmValues=false
     else
         helm install prometheus prometheus-community/kube-prometheus-stack \
             --namespace "$PROMETHEUS_NAMESPACE" \
+            -f prometheus-values.yaml \
             --set prometheus.prometheusSpec.serviceMonitorSelectorNilUsesHelmValues=false
     fi
 
